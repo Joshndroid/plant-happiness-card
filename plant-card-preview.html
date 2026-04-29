@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #dde8dd;
+    font-family: 'JetBrains Mono', monospace;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 24px 16px;
+    gap: 20px;
+  }
+
+  .card-wrapper {
+    background: #f0f4f0;
+    border-radius: 28px;
+    padding: 14px 16px 14px;
+    width: 290px;
+    box-shadow: 0 8px 40px rgba(0,0,0,0.14), 0 2px 8px rgba(0,0,0,0.07);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .plant-name {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    color: #5a7a5a;
+    text-transform: uppercase;
+  }
+
+  .pot-outer {
+    position: relative;
+    width: 220px;
+    height: 200px;
+    overflow: visible;
+  }
+
+  .pot-body {
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 150px;
+    height: 110px;
+    background: linear-gradient(145deg, #8fa888, #6b7f65);
+    border-radius: 50% 50% 42% 42% / 40% 40% 55% 55%;
+    box-shadow: inset -8px -5px 0 rgba(0,0,0,0.13), inset 5px 4px 0 rgba(255,255,255,0.12), 0 6px 22px rgba(0,0,0,0.2);
+    transition: filter 0.5s ease;
+  }
+
+  .face-screen {
+    position: absolute;
+    bottom: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 104px;
+    height: 76px;
+    background: #141414;
+    border-radius: 16px;
+    box-shadow: inset 0 0 14px rgba(0,0,0,0.7), 0 0 0 2px rgba(0,0,0,0.35);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    transition: box-shadow 0.5s ease;
+  }
+
+  .face-screen::before {
+    content: '';
+    position: absolute;
+    top: 4px; left: 8px;
+    width: 30px; height: 14px;
+    background: rgba(255,255,255,0.05);
+    border-radius: 50%;
+    pointer-events: none;
+  }
+
+  .face { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
+  .face svg { width: 84px; height: 64px; }
+
+  .leaves-svg {
+    position: absolute;
+    bottom: 100px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 220px;
+    height: 130px;
+    overflow: visible;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .pot-body { z-index: 1; }
+
+  .sensor-row { width: 100%; display: flex; gap: 9px; }
+
+  .sensor-panel {
+    flex: 1;
+    background: #dfe8de;
+    border-radius: 14px;
+    padding: 10px 11px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .sensor-label {
+    font-size: 8px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    color: #6b8f71;
+    text-transform: uppercase;
+  }
+
+  .sensor-value {
+    font-size: 19px;
+    font-weight: 800;
+    color: #2a3a2a;
+    line-height: 1;
+  }
+
+  .sensor-bar-track {
+    height: 5px;
+    background: #bfcfbe;
+    border-radius: 3px;
+    overflow: hidden;
+  }
+
+  .sensor-bar-fill {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 0.8s cubic-bezier(0.4,0,0.2,1), background 0.5s ease;
+  }
+
+  .sensor-status {
+    font-size: 8px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    transition: color 0.4s;
+  }
+
+  .happiness-badge {
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.16em;
+    padding: 6px 18px;
+    border-radius: 20px;
+    text-transform: uppercase;
+    transition: background 0.4s, color 0.4s;
+  }
+
+  .mood-label {
+    font-size: 10px;
+    font-weight: 600;
+    color: #6b8f71;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    min-height: 16px;
+  }
+
+  .last-updated {
+    font-size: 8px;
+    color: #9aad96;
+    letter-spacing: 0.07em;
+  }
+
+  /* Mood animations */
+  @keyframes happyBounce {
+    0%, 100% { transform: translateX(-50%) translateY(0); }
+    50% { transform: translateX(-50%) translateY(-5px); }
+  }
+  @keyframes sway {
+    0%, 100% { transform: translateX(-50%) rotate(-1.5deg); }
+    50% { transform: translateX(-50%) rotate(1.5deg); }
+  }
+  @keyframes screenGlowGreen {
+    0%, 100% { box-shadow: inset 0 0 14px rgba(0,0,0,0.7), 0 0 0 2px rgba(0,0,0,0.35), 0 0 0px rgba(125,255,154,0); }
+    50% { box-shadow: inset 0 0 14px rgba(0,0,0,0.7), 0 0 0 2px rgba(0,0,0,0.35), 0 0 16px rgba(125,255,154,0.4); }
+  }
+  @keyframes droop {
+    0%, 100% { transform: translateX(-50%) rotate(-0.8deg) translateY(1px); }
+    50% { transform: translateX(-50%) rotate(0.8deg) translateY(2px); }
+  }
+
+  .mood-thriving .pot-body { animation: happyBounce 1s ease-in-out infinite; }
+  .mood-thriving .face-screen { animation: screenGlowGreen 2s ease-in-out infinite; }
+  .mood-happy .pot-body { animation: sway 2.2s ease-in-out infinite; transform-origin: bottom center; }
+  .mood-struggling .pot-body { animation: droop 3s ease-in-out infinite; }
+  .mood-critical .pot-body { filter: saturate(0.2); }
+  .mood-critical .face-screen { filter: saturate(0); }
+
+  /* Demo controls */
+  .demo-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    justify-content: center;
+    max-width: 320px;
+  }
+
+  .mood-btn {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    padding: 6px 11px;
+    border: 2px solid #6b8f71;
+    border-radius: 20px;
+    background: transparent;
+    color: #4a6b4a;
+    cursor: pointer;
+    text-transform: uppercase;
+    transition: all 0.15s;
+  }
+  .mood-btn:hover { background: #4a6b4a; color: #e8ede8; }
+  .mood-btn.active { background: #2d3a2d; color: #7dff9a; border-color: #2d3a2d; }
+
+  .demo-title {
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    color: #7a9a7a;
+    text-transform: uppercase;
+  }
+</style>
+</head>
+<body>
+
+<div class="card-wrapper mood-happy" id="card">
+  <div class="plant-name" id="plantName">🌿 Monstera Deliciosa</div>
+
+  <div class="pot-outer" id="potOuter">
+    <svg class="leaves-svg" viewBox="0 0 220 130" fill="none" xmlns="http://www.w3.org/2000/svg" style="overflow:visible">
+      <!-- All leaves root from pot rim: (110, 128) -->
+      <g transform="translate(110,128) rotate(-75)">
+        <path d="M0,0 C11,-8 10,-22 0,-38 C-10,-22 -11,-8 0,0Z" fill="#2d6535"/>
+        <path d="M0,0 C5,-5 5,-18 0,-36Z" fill="#3a7d44" opacity="0.45"/>
+        <line x1="0" y1="0" x2="0" y2="-36" stroke="#1e4a25" stroke-width="1" stroke-linecap="round"/>
+      </g>
+      <g transform="translate(110,128) rotate(75)">
+        <path d="M0,0 C11,-8 10,-22 0,-38 C-10,-22 -11,-8 0,0Z" fill="#2d6535"/>
+        <path d="M0,0 C5,-5 5,-18 0,-36Z" fill="#3a7d44" opacity="0.45"/>
+        <line x1="0" y1="0" x2="0" y2="-36" stroke="#1e4a25" stroke-width="1" stroke-linecap="round"/>
+      </g>
+      <g transform="translate(110,128) rotate(-55)">
+        <path d="M0,0 C16,-11 15,-32 0,-54 C-15,-32 -16,-11 0,0Z" fill="#3a7d44"/>
+        <path d="M0,0 C7,-7 7,-26 0,-52Z" fill="#4fa355" opacity="0.4"/>
+        <line x1="0" y1="0" x2="0" y2="-52" stroke="#2d5c35" stroke-width="1.2" stroke-linecap="round"/>
+      </g>
+      <g transform="translate(110,128) rotate(55)">
+        <path d="M0,0 C16,-11 15,-32 0,-54 C-15,-32 -16,-11 0,0Z" fill="#4a9455"/>
+        <path d="M0,0 C7,-7 7,-26 0,-52Z" fill="#62b56a" opacity="0.4"/>
+        <line x1="0" y1="0" x2="0" y2="-52" stroke="#2d5c35" stroke-width="1.2" stroke-linecap="round"/>
+      </g>
+      <g transform="translate(110,128) rotate(-35)">
+        <path d="M0,0 C22,-14 21,-42 0,-70 C-21,-42 -22,-14 0,0Z" fill="#4a9455"/>
+        <path d="M0,0 C10,-8 10,-32 0,-68Z" fill="#62b56a" opacity="0.38"/>
+        <line x1="0" y1="0" x2="0" y2="-68" stroke="#2d5c35" stroke-width="1.4" stroke-linecap="round"/>
+      </g>
+      <g transform="translate(110,128) rotate(35)">
+        <path d="M0,0 C22,-14 21,-42 0,-70 C-21,-42 -22,-14 0,0Z" fill="#3a7d44"/>
+        <path d="M0,0 C10,-8 10,-32 0,-68Z" fill="#4fa355" opacity="0.38"/>
+        <line x1="0" y1="0" x2="0" y2="-68" stroke="#2d5c35" stroke-width="1.4" stroke-linecap="round"/>
+      </g>
+      <g transform="translate(110,128) rotate(-16)">
+        <path d="M0,0 C25,-15 24,-48 0,-80 C-24,-48 -25,-15 0,0Z" fill="#3a7d44"/>
+        <path d="M0,0 C11,-9 11,-38 0,-78Z" fill="#4fa355" opacity="0.35"/>
+        <line x1="0" y1="0" x2="0" y2="-78" stroke="#2d5c35" stroke-width="1.5" stroke-linecap="round"/>
+      </g>
+      <g transform="translate(110,128) rotate(16)">
+        <path d="M0,0 C25,-15 24,-48 0,-80 C-24,-48 -25,-15 0,0Z" fill="#4a9455"/>
+        <path d="M0,0 C11,-9 11,-38 0,-78Z" fill="#62b56a" opacity="0.35"/>
+        <line x1="0" y1="0" x2="0" y2="-78" stroke="#2d5c35" stroke-width="1.5" stroke-linecap="round"/>
+      </g>
+      <!-- Center 0° — tallest, rendered on top -->
+      <g transform="translate(110,128) rotate(0)">
+        <path d="M0,0 C27,-17 26,-56 0,-92 C-26,-56 -27,-17 0,0Z" fill="#3d8848"/>
+        <path d="M0,0 C12,-10 12,-44 0,-90Z" fill="#55a85e" opacity="0.35"/>
+        <line x1="0" y1="0" x2="0" y2="-90" stroke="#2d5c35" stroke-width="1.8" stroke-linecap="round"/>
+      </g>
+    </svg>
+    <div class="pot-body">
+      <div class="face-screen">
+        <div class="face" id="faceEl"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="happiness-badge" id="badge">HAPPINESS: 84%</div>
+  <div class="mood-label" id="moodLabel">😊 Happy</div>
+
+  <div class="sensor-row">
+    <div class="sensor-panel">
+      <div class="sensor-label">💧 Moisture</div>
+      <div class="sensor-value" id="mVal">63%</div>
+      <div class="sensor-bar-track">
+        <div class="sensor-bar-fill" id="mBar" style="width:63%;background:#58a6ff"></div>
+      </div>
+      <div class="sensor-status" id="mStatus" style="color:#58a6ff">Hydrated</div>
+    </div>
+    <div class="sensor-panel">
+      <div class="sensor-label">☀️ Light</div>
+      <div class="sensor-value" id="lVal">47%</div>
+      <div class="sensor-bar-track">
+        <div class="sensor-bar-fill" id="lBar" style="width:47%;background:#e3b341"></div>
+      </div>
+      <div class="sensor-status" id="lStatus" style="color:#e3b341">Good</div>
+    </div>
+  </div>
+
+  <div class="last-updated">Updated just now</div>
+</div>
+
+<div class="demo-title">— Try a mood —</div>
+<div class="demo-controls">
+  <button class="mood-btn" onclick="applyMood('thriving',this)">🌟 Thriving</button>
+  <button class="mood-btn active" onclick="applyMood('happy',this)">😊 Happy</button>
+  <button class="mood-btn" onclick="applyMood('okay',this)">😐 Okay</button>
+  <button class="mood-btn" onclick="applyMood('struggling',this)">😟 Struggling</button>
+  <button class="mood-btn" onclick="applyMood('need_water',this)">💧 Need Water</button>
+  <button class="mood-btn" onclick="applyMood('dark',this)">🌑 Too Dark</button>
+  <button class="mood-btn" onclick="applyMood('critical',this)">💀 Critical</button>
+</div>
+
+<script>
+const FACES = {
+  thriving: `<svg viewBox="0 0 90 68" xmlns="http://www.w3.org/2000/svg">
+    <path d="M18 30 Q26 19 34 30" stroke="white" stroke-width="4.5" stroke-linecap="round" fill="none"/>
+    <path d="M56 30 Q64 19 72 30" stroke="white" stroke-width="4.5" stroke-linecap="round" fill="none"/>
+    <path d="M20 46 Q45 66 70 46" stroke="white" stroke-width="4.5" stroke-linecap="round" fill="none"/>
+    <ellipse cx="12" cy="44" rx="8" ry="5" fill="#ff6b8a" opacity="0.6"/>
+    <ellipse cx="78" cy="44" rx="8" ry="5" fill="#ff6b8a" opacity="0.6"/>
+    <circle cx="76" cy="18" r="2.5" fill="white" opacity="0.8"/>
+    <circle cx="82" cy="12" r="1.5" fill="white" opacity="0.5"/>
+    <circle cx="79" cy="24" r="1" fill="white" opacity="0.5"/>
+  </svg>`,
+
+  happy: `<svg viewBox="0 0 90 68" xmlns="http://www.w3.org/2000/svg">
+    <path d="M18 30 Q26 20 34 30" stroke="white" stroke-width="4.5" stroke-linecap="round" fill="none"/>
+    <path d="M56 30 Q64 20 72 30" stroke="white" stroke-width="4.5" stroke-linecap="round" fill="none"/>
+    <path d="M26 49 Q45 63 64 49" stroke="white" stroke-width="4.5" stroke-linecap="round" fill="none"/>
+    <ellipse cx="14" cy="46" rx="7" ry="4.5" fill="#ff6b8a" opacity="0.5"/>
+    <ellipse cx="76" cy="46" rx="7" ry="4.5" fill="#ff6b8a" opacity="0.5"/>
+  </svg>`,
+
+  okay: `<svg viewBox="0 0 90 68" xmlns="http://www.w3.org/2000/svg">
+    <ellipse cx="26" cy="28" rx="10" ry="7" fill="white"/>
+    <ellipse cx="64" cy="28" rx="10" ry="7" fill="white"/>
+    <circle cx="26" cy="29" r="5" fill="#1a1a1a"/>
+    <circle cx="64" cy="29" r="5" fill="#1a1a1a"/>
+    <circle cx="27" cy="27" r="1.5" fill="white"/>
+    <circle cx="65" cy="27" r="1.5" fill="white"/>
+    <line x1="31" y1="54" x2="59" y2="54" stroke="white" stroke-width="4" stroke-linecap="round"/>
+  </svg>`,
+
+  struggling: `<svg viewBox="0 0 90 68" xmlns="http://www.w3.org/2000/svg">
+    <path d="M18 33 Q26 24 34 31" stroke="white" stroke-width="4.5" stroke-linecap="round" fill="none"/>
+    <path d="M56 31 Q64 24 72 33" stroke="white" stroke-width="4.5" stroke-linecap="round" fill="none"/>
+    <path d="M26 58 Q45 48 64 58" stroke="white" stroke-width="4.5" stroke-linecap="round" fill="none"/>
+    <path d="M21 20 Q26 15 31 20" stroke="white" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+    <path d="M59 20 Q64 15 69 20" stroke="white" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+  </svg>`,
+
+  need_water: `<svg viewBox="0 0 90 68" xmlns="http://www.w3.org/2000/svg">
+    <path d="M17 31 Q26 22 35 31" stroke="white" stroke-width="4.5" stroke-linecap="round" fill="none"/>
+    <path d="M55 31 Q64 22 73 31" stroke="white" stroke-width="4.5" stroke-linecap="round" fill="none"/>
+    <path d="M29 56 Q45 47 61 56" stroke="white" stroke-width="4.5" stroke-linecap="round" fill="none"/>
+    <path d="M23 40 Q21 46 23 50 Q27.5 50 25.5 40Z" fill="#6eb5ff" opacity="0.9"/>
+    <path d="M66 40 Q64 46 66 50 Q70.5 50 68.5 40Z" fill="#6eb5ff" opacity="0.9"/>
+  </svg>`,
+
+  dark: `<svg viewBox="0 0 90 68" xmlns="http://www.w3.org/2000/svg">
+    <line x1="17" y1="19" x2="33" y2="35" stroke="white" stroke-width="4.5" stroke-linecap="round"/>
+    <line x1="33" y1="19" x2="17" y2="35" stroke="white" stroke-width="4.5" stroke-linecap="round"/>
+    <line x1="57" y1="19" x2="73" y2="35" stroke="white" stroke-width="4.5" stroke-linecap="round"/>
+    <line x1="73" y1="19" x2="57" y2="35" stroke="white" stroke-width="4.5" stroke-linecap="round"/>
+    <path d="M30 52 Q45 60 60 52" stroke="white" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+  </svg>`,
+
+  critical: `<svg viewBox="0 0 90 68" xmlns="http://www.w3.org/2000/svg">
+    <path d="M26 28 Q26 20 22 19 Q15 19 15 26 Q15 34 26 34 Q35 34 35 26 Q35 21 30 21" stroke="white" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+    <path d="M64 28 Q64 20 60 19 Q53 19 53 26 Q53 34 64 34 Q73 34 73 26 Q73 21 68 21" stroke="white" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+    <polyline points="27,58 35,50 43,58 51,50 59,58 67,50" stroke="white" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  </svg>`
+};
+
+const MOODS = {
+  thriving:   { score:97, label:'🌟 Thriving',    badge:'#7dff9a', badgeText:'#0d2010', m:58, l:52, ms:'Perfect',   mc:'#7dff9a', ls:'Perfect',  lc:'#7dff9a' },
+  happy:      { score:84, label:'😊 Happy',        badge:'#7dff9a', badgeText:'#0d2010', m:63, l:47, ms:'Hydrated',  mc:'#58a6ff', ls:'Good',     lc:'#e3b341' },
+  okay:       { score:61, label:'😐 Okay',          badge:'#e3b341', badgeText:'#1a1200', m:38, l:55, ms:'Low',       mc:'#e3b341', ls:'Good',     lc:'#7dff9a' },
+  struggling: { score:38, label:'😟 Struggling',   badge:'#ff9a4a', badgeText:'#1a0a00', m:22, l:18, ms:'Thirsty',   mc:'#ff9a4a', ls:'Too Dark', lc:'#8b7355' },
+  need_water: { score:29, label:'💧 Need Water',   badge:'#ff9a4a', badgeText:'#1a0a00', m:11, l:44, ms:'Dry!',      mc:'#f85149', ls:'Okay',     lc:'#e3b341' },
+  dark:       { score:33, label:'🌑 Too Dark',     badge:'#ff9a4a', badgeText:'#1a0a00', m:55, l:5,  ms:'Good',      mc:'#58a6ff', ls:'No Light', lc:'#f85149' },
+  critical:   { score:8,  label:'💀 Critical',     badge:'#f85149', badgeText:'#fff',    m:5,  l:4,  ms:'Bone Dry',  mc:'#f85149', ls:'Pitch Dark',lc:'#f85149' }
+};
+
+function applyMood(key, btn) {
+  const m = MOODS[key];
+  document.querySelectorAll('.mood-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+
+  document.getElementById('faceEl').innerHTML = FACES[key];
+
+  const badge = document.getElementById('badge');
+  badge.textContent = 'HAPPINESS: ' + m.score + '%';
+  badge.style.background = m.badge;
+  badge.style.color = m.badgeText;
+
+  document.getElementById('moodLabel').textContent = m.label;
+
+  document.getElementById('mVal').textContent = m.m + '%';
+  document.getElementById('mBar').style.width = m.m + '%';
+  document.getElementById('mBar').style.background = m.mc;
+  document.getElementById('mStatus').textContent = m.ms;
+  document.getElementById('mStatus').style.color = m.mc;
+
+  document.getElementById('lVal').textContent = m.l + '%';
+  document.getElementById('lBar').style.width = m.l + '%';
+  document.getElementById('lBar').style.background = m.lc;
+  document.getElementById('lStatus').textContent = m.ls;
+  document.getElementById('lStatus').style.color = m.lc;
+
+  const card = document.getElementById('card');
+  card.className = 'card-wrapper mood-' + key;
+}
+
+// Init
+document.getElementById('faceEl').innerHTML = FACES['happy'];
+</script>
+</body>
+</html>
