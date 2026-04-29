@@ -11,7 +11,7 @@ Works best with the [Plant Happiness Integration](https://github.com/your-userna
 ## Installation via HACS
 
 1. In HACS → Frontend → ⋮ → Custom repositories
-2. Add: `https://github.com/your-username/plant-happiness-card` — Category: **Frontend**
+2. Add: `https://github.com/Joshndroid/plant-happiness-card` — Category: **Frontend**
 3. Click **Plant Happiness Card** → Install
 4. Add the resource in Settings → Dashboards → Resources:
    ```
@@ -76,4 +76,4 @@ humidity_entity:    sensor.plant_humidity        # optional
 
 ## Related
 
-- [Plant Happiness Integration](https://github.com/your-username/plant-happiness-integration) — the HA integration that feeds this card
+- [Plant Happiness Integration](https://github.com/Joshndroid/plant-happiness) — the HA integration that feeds this card
